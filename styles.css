@@ -78,9 +78,9 @@ p {
 }
 
 h1 {
-  font-size: clamp(2.1rem, 4vw, 3.8rem);
+  font-size: clamp(1.55rem, 2.2vw, 2.4rem);
   line-height: 1;
-  max-width: 12ch;
+  max-width: none;
   margin-bottom: 0.8rem;
 }
 
