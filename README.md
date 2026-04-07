@@ -1,6 +1,6 @@
 # Werk Planner Ruben
 
-Een lichte kanban board planner voor persoonlijk werkbeheer, geïnspireerd door tools zoals JIRA.
+Een lichte kanban board planner voor persoonlijk werkbeheer, geinspireerd door tools zoals JIRA.
 
 ## Wat zit erin
 
@@ -8,7 +8,9 @@ Een lichte kanban board planner voor persoonlijk werkbeheer, geïnspireerd door 
 - Vier kolommen: `Te doen`, `Bezig`, `Controle` en `Klaar`
 - Drag-and-drop tussen kolommen
 - Zoekveld en prioriteitsfilter
-- Lokale opslag via `localStorage`, zodat taken bewaard blijven in de browser
+- Opslag in een SQLite database in de browser
+- Historie van taakwijzigingen in een aparte `task_history` tabel
+- Backup downloaden als `.sqlite` bestand en later weer importeren
 - Archief met afgeronde taken en mogelijkheid om taken opnieuw te openen
 
 ## Starten
@@ -19,28 +21,24 @@ Omdat dit project geen buildstap of externe packages gebruikt, kun je het direct
 
 Of draai lokaal een simpele static server als je dat prettiger vindt.
 
-## Publiceren naar GitHub
+## Opslag en backup
 
-Als je lokaal `git` beschikbaar hebt, kun je het project publiceren met:
+De app gebruikt `sql.js` om een SQLite database in de browser te draaien. Na elke wijziging wordt de database opnieuw opgeslagen, zodat taken en historie behouden blijven.
 
-```bash
-git init
-git branch -M main
-git add .
-git commit -m "Initial commit"
-git remote add origin https://github.com/RubenVS010/Werk-planner-Ruben.git
-git push -u origin main
-```
+- `tasks` bewaart de actuele taken
+- `task_history` bewaart historische snapshots van wijzigingen
+- `Backup downloaden` exporteert de complete database als `.sqlite`
+- `Backup importeren` laadt een eerder opgeslagen database terug
 
 ## Structuur
 
 - `index.html` bevat de pagina-opbouw
 - `styles.css` bevat de styling
-- `app.js` bevat alle logica voor takenbeheer en opslag
+- `app.js` bevat alle logica voor takenbeheer, historie en SQLite-opslag
 
 ## Mogelijke vervolgstappen
 
-- Synchronisatie met een backend of database
+- Synchronisatie met een server-side SQLite backend
 - Inloggen per gebruiker
 - Labels, deadlines en subtaken
-- Export van afgeronde taken
+- Rapportage over historische taken

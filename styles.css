@@ -151,6 +151,17 @@ h1 {
   flex-wrap: wrap;
 }
 
+.db-status-card {
+  margin-top: 1rem;
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .search-field {
   display: grid;
   gap: 0.4rem;

@@ -1,4 +1,6 @@
-const STORAGE_KEY = "werk-planner-ruben-board";
+const LEGACY_STORAGE_KEY = "werk-planner-ruben-board";
+const SQLITE_STORAGE_KEY = "werk-planner-ruben-sqlite-db";
+const SQLITE_FILE_NAME = "werk-planner-ruben.sqlite";
 
 const columns = [
   { id: "todo", title: "Te doen" },
@@ -15,6 +17,7 @@ const sampleTasks = [
     priority: "high",
     status: "todo",
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     completedAt: null,
   },
   {
@@ -24,6 +27,7 @@ const sampleTasks = [
     priority: "medium",
     status: "in-progress",
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     completedAt: null,
   },
   {
@@ -33,21 +37,29 @@ const sampleTasks = [
     priority: "low",
     status: "done",
     createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
+    updatedAt: new Date().toISOString(),
     completedAt: new Date().toISOString(),
   },
 ];
 
-let tasks = loadTasks();
+let SQL;
+let db;
+let tasks = [];
 let draggedTaskId = null;
 
 const board = document.getElementById("board");
 const archiveList = document.getElementById("archive-list");
 const openCount = document.getElementById("open-count");
 const doneCount = document.getElementById("done-count");
+const historyCount = document.getElementById("history-count");
+const dbStatus = document.getElementById("db-status");
 const searchInput = document.getElementById("search-input");
 const priorityFilter = document.getElementById("priority-filter");
 const newTaskButton = document.getElementById("new-task-button");
 const seedButton = document.getElementById("seed-button");
+const downloadBackupButton = document.getElementById("download-backup-button");
+const importBackupButton = document.getElementById("import-backup-button");
+const importBackupInput = document.getElementById("import-backup-input");
 const dialog = document.getElementById("task-dialog");
 const taskForm = document.getElementById("task-form");
 const dialogTitle = document.getElementById("dialog-title");
@@ -61,11 +73,23 @@ const closeDialogButton = document.getElementById("close-dialog");
 const cancelTaskButton = document.getElementById("cancel-task");
 const taskCardTemplate = document.getElementById("task-card-template");
 
-bootstrap();
+bootstrap().catch((error) => {
+  dbStatus.textContent = `SQLite kon niet starten: ${error.message}`;
+});
 
-function bootstrap() {
+async function bootstrap() {
+  SQL = await initSqlJs({
+    locateFile: (file) =>
+      `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`,
+  });
+
+  db = loadDatabase();
+  ensureSchema();
+  migrateLegacyTasks();
   hydrateStatusOptions();
   bindEvents();
+  tasks = fetchActiveTasks();
+  updateDbStatus();
   render();
 }
 
@@ -78,6 +102,9 @@ function hydrateStatusOptions() {
 function bindEvents() {
   newTaskButton.addEventListener("click", () => openTaskDialog());
   seedButton.addEventListener("click", handleSeedTasks);
+  downloadBackupButton.addEventListener("click", downloadBackup);
+  importBackupButton.addEventListener("click", () => importBackupInput.click());
+  importBackupInput.addEventListener("change", handleImportBackup);
   searchInput.addEventListener("input", render);
   priorityFilter.addEventListener("change", render);
   taskForm.addEventListener("submit", handleTaskSubmit);
@@ -86,25 +113,125 @@ function bindEvents() {
   deleteTaskButton.addEventListener("click", handleTaskDelete);
 }
 
-function loadTasks() {
-  const stored = localStorage.getItem(STORAGE_KEY);
+function loadDatabase() {
+  const stored = localStorage.getItem(SQLITE_STORAGE_KEY);
   if (!stored) {
-    return [];
+    return new SQL.Database();
+  }
+
+  try {
+    return new SQL.Database(base64ToUint8Array(stored));
+  } catch {
+    return new SQL.Database();
+  }
+}
+
+function ensureSchema() {
+  db.run(`
+    CREATE TABLE IF NOT EXISTS tasks (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      priority TEXT NOT NULL,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      completed_at TEXT,
+      deleted_at TEXT
+    );
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS task_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      task_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      snapshot TEXT NOT NULL,
+      changed_at TEXT NOT NULL
+    );
+  `);
+
+  persistDatabase();
+}
+
+function migrateLegacyTasks() {
+  const stored = localStorage.getItem(LEGACY_STORAGE_KEY);
+  if (!stored) {
+    return;
   }
 
   try {
     const parsed = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      return;
+    }
+
+    parsed.forEach((task) => {
+      saveTask(
+        {
+          id: task.id || crypto.randomUUID(),
+          title: task.title || "Zonder titel",
+          description: task.description || "",
+          priority: task.priority || "medium",
+          status: task.status || "todo",
+          createdAt: task.createdAt || new Date().toISOString(),
+          updatedAt: task.updatedAt || task.createdAt || new Date().toISOString(),
+          completedAt: task.completedAt || null,
+        },
+        "migrated"
+      );
+    });
+
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    persistDatabase();
   } catch {
-    return [];
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
   }
 }
 
-function persistTasks() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+function fetchActiveTasks() {
+  const result = db.exec(`
+    SELECT id, title, description, priority, status, created_at, updated_at, completed_at
+    FROM tasks
+    WHERE deleted_at IS NULL
+    ORDER BY datetime(created_at) DESC;
+  `);
+
+  return mapRows(result).map((row) => ({
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    priority: row.priority,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    completedAt: row.completed_at,
+  }));
+}
+
+function fetchHistoryCount() {
+  const result = db.exec("SELECT COUNT(*) AS total FROM task_history;");
+  return result[0]?.values?.[0]?.[0] || 0;
+}
+
+function persistDatabase() {
+  const bytes = db.export();
+  localStorage.setItem(SQLITE_STORAGE_KEY, uint8ArrayToBase64(bytes));
+  updateDbStatus();
+}
+
+function updateDbStatus() {
+  if (!dbStatus || !db) {
+    return;
+  }
+
+  const sizeKb = Math.max(1, Math.round(db.export().length / 1024));
+  dbStatus.textContent = `Taken en historische wijzigingen staan in SQLite. Huidige backupgrootte: ${sizeKb} KB.`;
 }
 
 function render() {
+  tasks = fetchActiveTasks();
   renderBoard();
   renderArchive();
   renderStats();
@@ -181,7 +308,7 @@ function renderArchive() {
       updateTask(task.id, {
         status: "todo",
         completedAt: null,
-      });
+      }, "reopened");
     });
 
     archiveList.appendChild(item);
@@ -191,6 +318,7 @@ function renderArchive() {
 function renderStats() {
   openCount.textContent = tasks.filter((task) => task.status !== "done").length;
   doneCount.textContent = tasks.filter((task) => task.status === "done").length;
+  historyCount.textContent = fetchHistoryCount();
 }
 
 function getFilteredTasks() {
@@ -256,10 +384,14 @@ function bindDropZone(columnElement, nextStatus) {
       return;
     }
 
-    updateTask(draggedTaskId, {
-      status: nextStatus,
-      completedAt: nextStatus === "done" ? new Date().toISOString() : null,
-    });
+    updateTask(
+      draggedTaskId,
+      {
+        status: nextStatus,
+        completedAt: nextStatus === "done" ? new Date().toISOString() : null,
+      },
+      "moved"
+    );
   });
 }
 
@@ -288,6 +420,7 @@ function closeDialog() {
 function handleTaskSubmit(event) {
   event.preventDefault();
 
+  const now = new Date().toISOString();
   const payload = {
     title: taskTitleInput.value.trim(),
     description: taskDescriptionInput.value.trim(),
@@ -302,25 +435,33 @@ function handleTaskSubmit(event) {
 
   const existingId = taskIdInput.value;
   if (existingId) {
-    const current = tasks.find((task) => task.id === existingId);
-    updateTask(existingId, {
-      ...payload,
-      completedAt:
-        payload.status === "done"
-          ? current?.completedAt || new Date().toISOString()
-          : null,
-    });
+    const current = findTask(existingId);
+    saveTask(
+      {
+        ...current,
+        ...payload,
+        updatedAt: now,
+        completedAt:
+          payload.status === "done"
+            ? current?.completedAt || new Date().toISOString()
+            : null,
+      },
+      "updated"
+    );
   } else {
-    tasks.unshift({
-      id: crypto.randomUUID(),
-      ...payload,
-      createdAt: new Date().toISOString(),
-      completedAt: payload.status === "done" ? new Date().toISOString() : null,
-    });
-    persistTasks();
-    render();
+    saveTask(
+      {
+        id: crypto.randomUUID(),
+        ...payload,
+        createdAt: now,
+        updatedAt: now,
+        completedAt: payload.status === "done" ? new Date().toISOString() : null,
+      },
+      "created"
+    );
   }
 
+  render();
   closeDialog();
 }
 
@@ -330,8 +471,15 @@ function handleTaskDelete() {
     return;
   }
 
-  tasks = tasks.filter((task) => task.id !== id);
-  persistTasks();
+  const task = findTask(id);
+  if (!task) {
+    return;
+  }
+
+  const now = new Date().toISOString();
+  db.run("UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ?;", [now, now, id]);
+  recordHistory("deleted", { ...task, deletedAt: now, updatedAt: now });
+  persistDatabase();
   render();
   closeDialog();
 }
@@ -341,27 +489,94 @@ function handleSeedTasks() {
     return;
   }
 
-  tasks = [...sampleTasks, ...tasks];
-  persistTasks();
+  sampleTasks.forEach((task) => {
+    saveTask(task, "created");
+  });
+
   render();
 }
 
-function updateTask(id, updates) {
-  tasks = tasks.map((task) => {
-    if (task.id !== id) {
-      return task;
-    }
+function saveTask(task, eventType) {
+  db.run(
+    `
+      INSERT INTO tasks (id, title, description, priority, status, created_at, updated_at, completed_at, deleted_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+      ON CONFLICT(id) DO UPDATE SET
+        title = excluded.title,
+        description = excluded.description,
+        priority = excluded.priority,
+        status = excluded.status,
+        updated_at = excluded.updated_at,
+        completed_at = excluded.completed_at,
+        deleted_at = NULL;
+    `,
+    [
+      task.id,
+      task.title,
+      task.description || "",
+      task.priority,
+      task.status,
+      task.createdAt,
+      task.updatedAt || task.createdAt,
+      task.completedAt,
+    ]
+  );
 
-    const nextTask = { ...task, ...updates };
-    if (nextTask.status === "done" && !nextTask.completedAt) {
-      nextTask.completedAt = new Date().toISOString();
-    }
+  recordHistory(eventType, task);
+  persistDatabase();
+}
 
-    return nextTask;
-  });
+function findTask(id) {
+  return tasks.find((task) => task.id === id);
+}
 
-  persistTasks();
+function updateTask(id, updates, eventType = "updated") {
+  const current = findTask(id);
+  if (!current) {
+    return;
+  }
+
+  const nextTask = { ...current, ...updates, updatedAt: new Date().toISOString() };
+  if (nextTask.status === "done" && !nextTask.completedAt) {
+    nextTask.completedAt = new Date().toISOString();
+  }
+
+  saveTask(nextTask, eventType);
   render();
+}
+
+function recordHistory(eventType, task) {
+  db.run(
+    `
+      INSERT INTO task_history (task_id, event_type, snapshot, changed_at)
+      VALUES (?, ?, ?, ?);
+    `,
+    [task.id, eventType, JSON.stringify(task), new Date().toISOString()]
+  );
+}
+
+function downloadBackup() {
+  const blob = new Blob([db.export()], { type: "application/vnd.sqlite3" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = SQLITE_FILE_NAME;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function handleImportBackup(event) {
+  const [file] = event.target.files || [];
+  if (!file) {
+    return;
+  }
+
+  const buffer = await file.arrayBuffer();
+  db = new SQL.Database(new Uint8Array(buffer));
+  ensureSchema();
+  persistDatabase();
+  render();
+  importBackupInput.value = "";
 }
 
 function getPriorityLabel(priority) {
@@ -391,4 +606,38 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+function mapRows(result) {
+  if (!result.length) {
+    return [];
+  }
+
+  const [table] = result;
+  return table.values.map((row) =>
+    Object.fromEntries(table.columns.map((column, index) => [column, row[index]]))
+  );
+}
+
+function uint8ArrayToBase64(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    const chunk = bytes.subarray(index, index + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+
+  return btoa(binary);
+}
+
+function base64ToUint8Array(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  return bytes;
 }

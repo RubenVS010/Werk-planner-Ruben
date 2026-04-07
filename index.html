@@ -24,6 +24,18 @@
           <button id="seed-button" class="secondary-button">
             Voorbeeldtaken laden
           </button>
+          <button id="download-backup-button" class="secondary-button">
+            Backup downloaden
+          </button>
+          <button id="import-backup-button" class="secondary-button">
+            Backup importeren
+          </button>
+          <input
+            id="import-backup-input"
+            type="file"
+            accept=".sqlite,.db"
+            hidden
+          />
         </div>
       </header>
 
@@ -57,7 +69,21 @@
               <strong id="done-count">0</strong>
               <span>Afgerond</span>
             </div>
+            <div class="stat">
+              <strong id="history-count">0</strong>
+              <span>Historie</span>
+            </div>
           </div>
+        </section>
+
+        <section class="card db-status-card">
+          <div>
+            <p class="eyebrow">Opslag</p>
+            <h2>SQLite database actief</h2>
+          </div>
+          <p id="db-status" class="section-copy">
+            Database wordt gestart...
+          </p>
         </section>
 
         <section id="board" class="board"></section>
@@ -148,6 +174,7 @@
       </article>
     </template>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
