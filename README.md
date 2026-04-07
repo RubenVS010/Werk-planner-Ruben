@@ -1,6 +1,6 @@
 # Werk Planner Ruben
 
-Een lichte kanban board planner voor persoonlijk werkbeheer, geinspireerd door tools zoals JIRA.
+Een kanban planner voor persoonlijk werkbeheer, opnieuw opgebouwd rond Python en SQLite.
 
 ## Wat zit erin
 
@@ -8,37 +8,42 @@ Een lichte kanban board planner voor persoonlijk werkbeheer, geinspireerd door t
 - Vier kolommen: `Te doen`, `Bezig`, `Controle` en `Klaar`
 - Drag-and-drop tussen kolommen
 - Zoekveld en prioriteitsfilter
-- Opslag in een SQLite database in de browser
+- Opslag in een fysieke SQLite database op schijf
 - Historie van taakwijzigingen in een aparte `task_history` tabel
-- Backup downloaden als `.sqlite` bestand en later weer importeren
 - Archief met afgeronde taken en mogelijkheid om taken opnieuw te openen
 
 ## Starten
 
-Omdat dit project geen buildstap of externe packages gebruikt, kun je het direct openen:
+Deze versie gebruikt alleen de Python standaardbibliotheek.
 
-1. Open `index.html` in een browser.
+1. Installeer Python 3.13 of nieuwer.
+2. Start de server:
 
-Of draai lokaal een simpele static server als je dat prettiger vindt.
+```bash
+python server.py
+```
 
-## Opslag en backup
+3. Open daarna `http://127.0.0.1:8000` in je browser.
 
-De app gebruikt `sql.js` om een SQLite database in de browser te draaien. Na elke wijziging wordt de database opnieuw opgeslagen, zodat taken en historie behouden blijven.
+Volgens Python.org is Python 3.13 momenteel de nieuwste grote stabiele release.
+Bron: https://www.python.org/
 
+## Opslag en historie
+
+- De database staat in `data/werk_planner_ruben.sqlite3`
 - `tasks` bewaart de actuele taken
-- `task_history` bewaart historische snapshots van wijzigingen
-- `Backup downloaden` exporteert de complete database als `.sqlite`
-- `Backup importeren` laadt een eerder opgeslagen database terug
+- `task_history` bewaart snapshots van elke wijziging
+- Afgeronde taken blijven beschikbaar in het archief
 
 ## Structuur
 
+- `server.py` bevat de Python webserver, API en SQLite-logica
 - `index.html` bevat de pagina-opbouw
 - `styles.css` bevat de styling
-- `app.js` bevat alle logica voor takenbeheer, historie en SQLite-opslag
+- `app.js` bevat de browserinteractie met de Python API
 
 ## Mogelijke vervolgstappen
 
-- Synchronisatie met een server-side SQLite backend
 - Inloggen per gebruiker
 - Labels, deadlines en subtaken
 - Rapportage over historische taken

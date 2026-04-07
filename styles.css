@@ -7,7 +7,6 @@
   --text: #1f241f;
   --muted: #58615a;
   --accent: #b55134;
-  --accent-soft: #eac3b5;
   --green: #567a48;
   --yellow: #a97b0d;
   --red: #b03f35;
@@ -140,7 +139,8 @@ h1 {
   color: var(--accent);
 }
 
-.toolbar {
+.toolbar,
+.db-status-card {
   margin-top: 1.5rem;
   border-radius: var(--radius);
   padding: 1rem 1.25rem;
@@ -153,13 +153,7 @@ h1 {
 
 .db-status-card {
   margin-top: 1rem;
-  border-radius: var(--radius);
-  padding: 1rem 1.25rem;
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
 }
 
 .search-field {
@@ -404,7 +398,8 @@ h1 {
   .dialog-header,
   .dialog-actions,
   .form-grid,
-  .section-heading {
+  .section-heading,
+  .db-status-card {
     flex-direction: column;
     align-items: stretch;
   }

@@ -13,29 +13,12 @@
           <p class="eyebrow">Werk Planner Ruben</p>
           <h1>Een persoonlijke kanban planner voor werk en projecten.</h1>
           <p class="hero-copy">
-            Beheer je taken zoals in JIRA: maak kaarten aan, versleep ze tussen
-            statussen en bekijk afgeronde items later terug in het archief.
+            Een Python planner met SQLite-backup voor actuele en historische taken.
           </p>
         </div>
         <div class="hero-actions">
-          <button id="new-task-button" class="primary-button">
-            Nieuwe taak
-          </button>
-          <button id="seed-button" class="secondary-button">
-            Voorbeeldtaken laden
-          </button>
-          <button id="download-backup-button" class="secondary-button">
-            Backup downloaden
-          </button>
-          <button id="import-backup-button" class="secondary-button">
-            Backup importeren
-          </button>
-          <input
-            id="import-backup-input"
-            type="file"
-            accept=".sqlite,.db"
-            hidden
-          />
+          <button id="new-task-button" class="primary-button">Nieuwe taak</button>
+          <button id="seed-button" class="secondary-button">Voorbeeldtaken laden</button>
         </div>
       </header>
 
@@ -79,11 +62,9 @@
         <section class="card db-status-card">
           <div>
             <p class="eyebrow">Opslag</p>
-            <h2>SQLite database actief</h2>
+            <h2>Python + SQLite</h2>
           </div>
-          <p id="db-status" class="section-copy">
-            Database wordt gestart...
-          </p>
+          <p id="db-status" class="section-copy">Database wordt geladen...</p>
         </section>
 
         <section id="board" class="board"></section>
@@ -95,7 +76,7 @@
               <h2>Afgeronde taken</h2>
             </div>
             <p class="section-copy">
-              Klaar is niet kwijt: hier vind je afgeronde taken inclusief datum.
+              Historische taken blijven in SQLite beschikbaar, ook na afronding.
             </p>
           </div>
           <div id="archive-list" class="archive-list"></div>
@@ -110,9 +91,7 @@
             <p class="eyebrow">Taak</p>
             <h2 id="dialog-title">Nieuwe taak</h2>
           </div>
-          <button type="button" id="close-dialog" class="icon-button">
-            Sluiten
-          </button>
+          <button type="button" id="close-dialog" class="icon-button">Sluiten</button>
         </div>
 
         <input type="hidden" id="task-id" />
@@ -150,13 +129,9 @@
         </div>
 
         <div class="dialog-actions">
-          <button type="button" id="delete-task" class="danger-button">
-            Verwijderen
-          </button>
+          <button type="button" id="delete-task" class="danger-button">Verwijderen</button>
           <div class="spacer"></div>
-          <button type="button" id="cancel-task" class="secondary-button">
-            Annuleren
-          </button>
+          <button type="button" id="cancel-task" class="secondary-button">Annuleren</button>
           <button type="submit" class="primary-button">Opslaan</button>
         </div>
       </form>
@@ -174,7 +149,6 @@
       </article>
     </template>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
