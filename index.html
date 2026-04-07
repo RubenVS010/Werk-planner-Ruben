@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Werk Planner Ruben</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Werk Planner Ruben</p>
+          <h1>Een persoonlijke kanban planner voor werk en projecten.</h1>
+          <p class="hero-copy">
+            Beheer je taken zoals in JIRA: maak kaarten aan, versleep ze tussen
+            statussen en bekijk afgeronde items later terug in het archief.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button id="new-task-button" class="primary-button">
+            Nieuwe taak
+          </button>
+          <button id="seed-button" class="secondary-button">
+            Voorbeeldtaken laden
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="toolbar card">
+          <label class="search-field">
+            <span>Zoeken</span>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Zoek op titel of beschrijving"
+            />
+          </label>
+
+          <label class="search-field">
+            <span>Filter prioriteit</span>
+            <select id="priority-filter">
+              <option value="all">Alles</option>
+              <option value="high">Hoog</option>
+              <option value="medium">Middel</option>
+              <option value="low">Laag</option>
+            </select>
+          </label>
+
+          <div class="board-stats">
+            <div class="stat">
+              <strong id="open-count">0</strong>
+              <span>Open taken</span>
+            </div>
+            <div class="stat">
+              <strong id="done-count">0</strong>
+              <span>Afgerond</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="board" class="board"></section>
+
+        <section class="archive card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Archief</p>
+              <h2>Afgeronde taken</h2>
+            </div>
+            <p class="section-copy">
+              Klaar is niet kwijt: hier vind je afgeronde taken inclusief datum.
+            </p>
+          </div>
+          <div id="archive-list" class="archive-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="task-dialog" class="task-dialog">
+      <form id="task-form" class="task-form" method="dialog">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Taak</p>
+            <h2 id="dialog-title">Nieuwe taak</h2>
+          </div>
+          <button type="button" id="close-dialog" class="icon-button">
+            Sluiten
+          </button>
+        </div>
+
+        <input type="hidden" id="task-id" />
+
+        <label>
+          Titel
+          <input id="task-title" name="title" type="text" maxlength="80" required />
+        </label>
+
+        <label>
+          Beschrijving
+          <textarea
+            id="task-description"
+            name="description"
+            rows="5"
+            maxlength="500"
+            placeholder="Wat moet er gebeuren?"
+          ></textarea>
+        </label>
+
+        <div class="form-grid">
+          <label>
+            Prioriteit
+            <select id="task-priority" name="priority">
+              <option value="high">Hoog</option>
+              <option value="medium" selected>Middel</option>
+              <option value="low">Laag</option>
+            </select>
+          </label>
+
+          <label>
+            Status
+            <select id="task-status" name="status"></select>
+          </label>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" id="delete-task" class="danger-button">
+            Verwijderen
+          </button>
+          <div class="spacer"></div>
+          <button type="button" id="cancel-task" class="secondary-button">
+            Annuleren
+          </button>
+          <button type="submit" class="primary-button">Opslaan</button>
+        </div>
+      </form>
+    </dialog>
+
+    <template id="task-card-template">
+      <article class="task-card" draggable="true">
+        <div class="task-card-header">
+          <span class="priority-pill"></span>
+          <button class="ghost-button" type="button">Bewerken</button>
+        </div>
+        <h3 class="task-title"></h3>
+        <p class="task-description"></p>
+        <div class="task-meta"></div>
+      </article>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
